@@ -101,29 +101,58 @@ snaps like any other (plain click opens Jira, drag moves it, double-click rename
 - **Copy link** encodes the whole board into the URL hash; opening that link in another browser
   reproduces the board (and then cleans the hash, so later refreshes use stored data).
 
-Each visitor's edits live in their own browser (`localStorage`). For a single live shared board,
-see the upgrade path below.
+In **local mode**, each visitor's edits live in their own browser (`localStorage`). Flip on the
+shared backend below to make it one live board for everyone.
 
-## Architecture & the backend upgrade path
+## Shared live board (Supabase)
 
-The app is **static-first by design, but built to grow a backend without a rewrite.** Every read
-and write goes through one module — [`src/store/store.ts`](src/store/store.ts) — and nothing else
-in the app touches storage:
+SprintBoard runs in one of two modes, chosen automatically at startup:
+
+| Mode | When | Behaviour |
+|------|------|-----------|
+| **Local** | no env vars set | per-browser board (`localStorage`) — the default |
+| **Live shared** | `VITE_SUPABASE_*` env vars set | one board everyone sees, synced in real time |
+
+A badge in the toolbar shows which mode is active (`Local` / `● Live shared`).
+
+**Setup (one-time, ~5 min):**
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, paste and run [`supabase/schema.sql`](supabase/schema.sql). It creates the
+   shared `roadmaps` row, opens read/write to the public anon key, and enables realtime.
+3. In **Project Settings → API**, copy the **Project URL** and the **anon public** key.
+4. Set both as env vars — locally in `.env.local` (see [`.env.example`](.env.example)) and in
+   **Vercel → Project → Settings → Environment Variables**:
+   ```
+   VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+   VITE_SUPABASE_ANON_KEY=YOUR-PUBLIC-ANON-KEY
+   ```
+5. **Redeploy** on Vercel (env vars are baked in at build time). The badge should read
+   `● Live shared`, and edits now sync across everyone with the link.
+
+**Access model:** anyone with the link can view and edit the one shared board (no login). The anon
+key is safe to expose in a static frontend — access is governed by the row-level-security policies
+in the schema. To restrict editing later, add Supabase Auth and tighten those policies; no app
+changes are needed beyond `store.ts`.
+
+**Concurrency:** the whole roadmap is saved as one JSON document (last-write-wins). Realtime keeps
+everyone in sync, so simultaneous-edit clobbering is rare for a small stakeholder group.
+
+## Architecture — the backend seam
+
+Every read and write goes through one module — [`src/store/store.ts`](src/store/store.ts) — which
+dispatches to one of two interchangeable backends with an identical async surface:
+
+- [`src/store/localStore.ts`](src/store/localStore.ts) — `localStorage` (default/offline)
+- [`src/store/supabaseStore.ts`](src/store/supabaseStore.ts) — shared Supabase board + realtime
 
 ```ts
 loadRoadmap()          saveFeature(f)        deleteFeature(id)
-moveFeature(id, spr)   replaceRoadmap(r)     subscribe(onChange) // no-op today
+moveFeature(id, spr)   replaceRoadmap(r)     subscribe(onChange) // realtime in shared mode
 ```
 
-Two choices make the swap cheap:
-
-1. **Every function is `async`** even though `localStorage` is synchronous, so a network
-   implementation drops in with identical signatures.
-2. **`subscribe()` exists but is a no-op.** When a backend lands it starts pushing other users'
-   edits in, and the UI re-render path is already wired to it.
-
-To add a live shared board later (e.g. Supabase/Firebase), reimplement **only `store.ts`** and add
-a login gate — no changes to the drag-and-drop, layout, zoom, or sprint logic.
+Nothing else in the app touches storage, so the drag-and-drop, RICE, layout, zoom, and sprint
+logic are identical in both modes. `subscribe()` is the seam realtime plugs into.
 
 ## Project layout
 

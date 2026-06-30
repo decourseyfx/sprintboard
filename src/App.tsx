@@ -15,6 +15,7 @@ import {
   deleteFeature,
   replaceRoadmap,
   subscribe,
+  isShared,
 } from './store/store'
 import { generateSprints, sprintIndexForDate } from './lib/sprints'
 import { pickColor } from './lib/palette'
@@ -225,6 +226,7 @@ export default function App() {
         onImport={importRoadmap}
         onUndo={undo}
         canUndo={canUndo}
+        shared={isShared}
       />
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <BacklogTray

@@ -17,3 +17,10 @@ Thumbs.db
 # Vite / TS caches
 .vite/
 *.tsbuildinfo
+
+.vercel
+
+# Local env (keys). Keep .env.example tracked.
+.env
+.env.*
+!.env.example

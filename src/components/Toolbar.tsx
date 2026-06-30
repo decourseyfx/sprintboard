@@ -20,6 +20,7 @@ export function Toolbar({
   onImport,
   onUndo,
   canUndo,
+  shared,
 }: {
   zoom: Zoom
   onZoom: (z: Zoom) => void
@@ -29,6 +30,7 @@ export function Toolbar({
   onImport: (r: Roadmap) => void
   onUndo: () => void
   canUndo: boolean
+  shared: boolean
 }) {
   const [title, setTitle] = useState('')
   const [copied, setCopied] = useState(false)
@@ -81,6 +83,16 @@ export function Toolbar({
     <header className="toolbar">
       <div className="toolbar__brand">
         <span className="toolbar__logo">▦</span> SprintBoard
+        <span
+          className={'toolbar__mode' + (shared ? ' toolbar__mode--shared' : '')}
+          title={
+            shared
+              ? 'Live shared board — everyone with the link sees the same data'
+              : 'Local board — saved in this browser only'
+          }
+        >
+          {shared ? '● Live shared' : 'Local'}
+        </span>
       </div>
 
       <div className="toolbar__add">
