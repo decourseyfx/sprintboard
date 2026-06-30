@@ -1,0 +1,135 @@
+import { useRef, useState } from 'react'
+import type { Roadmap } from '../store/types'
+import { buildSnapshotLink, downloadJson, parseImportedJson } from '../lib/share'
+import { parseJiraEpic, type JiraEpic } from '../lib/jira'
+
+export type Zoom = 'annual' | 'quarter' | 'month'
+
+const ZOOMS: { key: Zoom; label: string }[] = [
+  { key: 'annual', label: 'Year' },
+  { key: 'quarter', label: 'Quarter' },
+  { key: 'month', label: 'Month' },
+]
+
+export function Toolbar({
+  zoom,
+  onZoom,
+  roadmap,
+  onAdd,
+  onAddJira,
+  onImport,
+  onUndo,
+  canUndo,
+}: {
+  zoom: Zoom
+  onZoom: (z: Zoom) => void
+  roadmap: Roadmap
+  onAdd: (title: string) => void
+  onAddJira: (epic: JiraEpic) => void
+  onImport: (r: Roadmap) => void
+  onUndo: () => void
+  canUndo: boolean
+}) {
+  const [title, setTitle] = useState('')
+  const [copied, setCopied] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const submit = () => {
+    const t = title.trim()
+    if (!t) return
+    onAdd(t)
+    setTitle('')
+  }
+
+  // If the clipboard holds a Jira epic, convert it to a feature instead of
+  // pasting raw text into the input.
+  const onPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const epic = parseJiraEpic(
+      e.clipboardData.getData('text/plain'),
+      e.clipboardData.getData('text/html'),
+    )
+    if (epic) {
+      e.preventDefault()
+      onAddJira(epic)
+      setTitle('')
+    }
+  }
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(buildSnapshotLink(roadmap))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Clipboard may be blocked (e.g. non-secure context); fall back to prompt.
+      window.prompt('Copy this snapshot link:', buildSnapshotLink(roadmap))
+    }
+  }
+
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    file.text().then((text) => {
+      const r = parseImportedJson(text)
+      if (r) onImport(r)
+      else window.alert('That file is not a valid SprintBoard export.')
+    })
+    e.target.value = ''
+  }
+
+  return (
+    <header className="toolbar">
+      <div className="toolbar__brand">
+        <span className="toolbar__logo">▦</span> SprintBoard
+      </div>
+
+      <div className="toolbar__add">
+        <input
+          className="toolbar__input"
+          placeholder="New feature… or paste a Jira epic"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && submit()}
+          onPaste={onPaste}
+        />
+        <button className="btn btn--primary" onClick={submit}>
+          Add
+        </button>
+      </div>
+
+      <div className="seg" role="group" aria-label="Zoom level">
+        {ZOOMS.map((z) => (
+          <button
+            key={z.key}
+            className={'seg__btn' + (zoom === z.key ? ' seg__btn--on' : '')}
+            onClick={() => onZoom(z.key)}
+          >
+            {z.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="toolbar__share">
+        <button className="btn" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+          ↶ Undo
+        </button>
+        <button className="btn" onClick={copyLink}>
+          {copied ? 'Copied!' : 'Copy link'}
+        </button>
+        <button className="btn" onClick={() => downloadJson(roadmap)}>
+          Export
+        </button>
+        <button className="btn" onClick={() => fileRef.current?.click()}>
+          Import
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={onFile}
+        />
+      </div>
+    </header>
+  )
+}

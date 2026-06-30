@@ -1,0 +1,495 @@
+:root {
+  --col-width: 156px;
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --ink: #1d2433;
+  --muted: #6b7280;
+  --line: #e3e6ea;
+  --sprint-bg: #eef1f5;
+  --radius: 10px;
+  --q1: #4363d8;
+  --q2: #2e8b57;
+  --q3: #e6a700;
+  --q4: #911eb4;
+  /* Darker quarter band colours — white text on each clears WCAG AA contrast. */
+  --q1-band: #34499e;
+  --q2-band: #2c6e47;
+  --q3-band: #8a6312;
+  --q4-band: #6e3f8c;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---------- Toolbar ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar__brand {
+  font-weight: 700;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.toolbar__logo {
+  color: var(--q1);
+}
+
+.toolbar__add {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.toolbar__input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+}
+.toolbar__input:focus {
+  border-color: var(--q1);
+}
+
+.toolbar__share {
+  display: flex;
+  gap: 6px;
+}
+
+.btn {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.btn:hover {
+  background: #f0f2f5;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn:disabled:hover {
+  background: var(--panel);
+}
+.btn--primary {
+  background: var(--q1);
+  border-color: var(--q1);
+  color: #fff;
+}
+.btn--primary:hover {
+  filter: brightness(1.05);
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg__btn {
+  padding: 8px 12px;
+  background: var(--panel);
+  border: none;
+  border-right: 1px solid var(--line);
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.seg__btn:last-child {
+  border-right: none;
+}
+.seg__btn--on {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ---------- Backlog ---------- */
+.backlog {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  min-height: 64px;
+}
+.backlog--over {
+  background: #eaf0ff;
+}
+.backlog__label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding-top: 6px;
+  flex: 0 0 auto;
+}
+.backlog__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+.backlog__empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding-top: 6px;
+}
+.backlog__tail {
+  flex: 1;
+  min-width: 60px;
+  align-self: stretch;
+  border-radius: 8px;
+}
+.backlog__tail--over {
+  outline: 2px dashed var(--q1);
+  outline-offset: -2px;
+  background: rgba(67, 99, 216, 0.08);
+}
+
+/* ---------- Board / grid ---------- */
+.board {
+  flex: 1;
+  overflow: auto;
+  padding: 14px 16px 24px;
+}
+
+.grid--horizontal {
+  display: inline-block;
+  min-width: 100%;
+}
+
+/* Quarter band spans the sprints beneath it */
+.qband {
+  display: flex;
+}
+.qband__cell {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  border-radius: 8px 8px 0 0;
+  border-right: 2px solid var(--bg);
+}
+.qband__cell--q1 {
+  background: var(--q1-band);
+}
+.qband__cell--q2 {
+  background: var(--q2-band);
+}
+.qband__cell--q3 {
+  background: var(--q3-band);
+}
+.qband__cell--q4 {
+  background: var(--q4-band);
+}
+
+.track {
+  display: flex;
+  align-items: stretch;
+}
+
+/* ---------- Sprint column ---------- */
+.sprint {
+  flex: 0 0 auto;
+  width: var(--col-width);
+  background: var(--sprint-bg);
+  border-right: 2px solid var(--bg);
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+.sprint--over {
+  background: #dfe7ff;
+  outline: 2px dashed var(--q1);
+  outline-offset: -2px;
+}
+.sprint--today {
+  /* Darker fill + red top accent so the current sprint is obvious at a glance. */
+  background: #d9dee8;
+  box-shadow: inset 0 3px 0 0 #ef4444;
+}
+.sprint__head {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sprint__dates {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sprint__q {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.sprint__today-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #ef4444;
+}
+.sprint__body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.sprint--full .sprint__head {
+  background: rgba(0, 0, 0, 0.03);
+}
+.sprint__sort {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sprint__sort:hover:not(:disabled) {
+  background: var(--q1);
+  border-color: var(--q1);
+  color: #fff;
+}
+.sprint__sort:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Drop tails fill the empty space so a drop anywhere below the cards appends. */
+.sprint__tail {
+  flex: 1;
+  min-height: 28px;
+  border-radius: 6px;
+}
+.sprint__tail--over {
+  outline: 2px dashed var(--q1);
+  outline-offset: -2px;
+  background: rgba(67, 99, 216, 0.08);
+}
+
+/* ---------- Cards ---------- */
+.card-wrap {
+  touch-action: none; /* let dnd-kit own the gesture on touch */
+  cursor: grab;
+  border-radius: 9px;
+}
+/* Insertion indicator: a bar above the card you'd drop before. */
+.card-wrap--over {
+  box-shadow: inset 0 3px 0 0 var(--q1);
+}
+.card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  color: #fff;
+  /* Stronger, colour-tinted shadow so the feature colours read boldly. */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  min-height: 38px;
+}
+.card__title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.card__title--link {
+  color: inherit; /* use the card's white text, not the UA link blue */
+  text-decoration: none;
+  cursor: pointer;
+}
+/* Meta line: epic key • R.I.C.E. <score>. */
+.card__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.1;
+  margin-bottom: 1px;
+}
+.card__key,
+.card__rice-label {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.92;
+  letter-spacing: 0.02em;
+}
+.card__dot {
+  font-size: 10px;
+  opacity: 0.6;
+}
+.card__rice {
+  width: 3.2em;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 4px;
+  padding: 1px 3px;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.card__rice::-webkit-outer-spin-button,
+.card__rice::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.card__rice:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.34);
+}
+.card__rice--static {
+  display: inline-block;
+}
+/* Inline rename field (double-click a card). */
+.card__edit {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 2px 6px;
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+}
+/* Epic name: the headline. */
+.card__name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  word-break: break-word;
+}
+/* Year & Quarter views: clamp long epic names to two lines with an ellipsis so
+   cards stay compact. Month view (below) shows the full text. */
+.card__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.zoom-month .card__name {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+.card__title--link:hover .card__name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.card__btns {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+.card__btn {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.card__btn:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+.card__btn--del {
+  font-size: 15px;
+}
+.card--dragging {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  transform: rotate(-1.5deg);
+}
+
+/* ---------- Vertical / mobile layout ---------- */
+.grid--vertical .track {
+  flex-direction: column;
+  gap: 10px;
+}
+.grid--vertical .sprint {
+  width: 100%;
+  min-height: 0;
+  border-right: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.grid--vertical .sprint__body {
+  min-height: 44px;
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    gap: 8px;
+  }
+  .toolbar__brand {
+    width: 100%;
+  }
+  .board {
+    padding: 12px;
+  }
+}
