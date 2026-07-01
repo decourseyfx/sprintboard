@@ -12,7 +12,20 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Feature, Roadmap } from './types'
 
-const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
+// Tolerate the common mistake of pasting a REST endpoint URL (…/rest/v1) or a
+// trailing slash into VITE_SUPABASE_URL. The client wants the bare project URL
+// (https://<ref>.supabase.co); anything extra makes every call resolve to an
+// invalid doubled path and breaks realtime.
+function normalizeSupabaseUrl(raw?: string): string | undefined {
+  if (!raw) return raw
+  return raw
+    .trim()
+    .replace(/\/+$/, '') // drop trailing slashes
+    .replace(/\/rest\/v1$/i, '') // drop an accidental REST suffix
+    .replace(/\/+$/, '')
+}
+
+const URL = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL)
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 /** True when both env vars are set, so store.ts knows to use this backend. */
