@@ -13,11 +13,15 @@ function BacklogTail() {
 // born here before being dragged onto a sprint, and can be dragged back here.
 export function BacklogTray({
   features,
+  onJumpToToday,
+  canJumpToToday,
   onDelete,
   onRename,
   onRice,
 }: {
   features: Feature[]
+  onJumpToToday: () => void
+  canJumpToToday: boolean
   onDelete: (id: string) => void
   onRename: (id: string, title: string) => void
   onRice: (id: string, rice: number) => void
@@ -25,10 +29,19 @@ export function BacklogTray({
   return (
     <div className="backlog">
       <div className="backlog__label">Backlog</div>
+      <button
+        className="btn backlog__jump"
+        onClick={onJumpToToday}
+        disabled={!canJumpToToday}
+        title={
+          canJumpToToday
+            ? 'Scroll to the current sprint'
+            : 'No current sprint in this year'
+        }
+      >
+        Jump to current sprint
+      </button>
       <div className="backlog__body">
-        {features.length === 0 && (
-          <span className="backlog__empty">Add a feature, then drag it onto a sprint →</span>
-        )}
         {features.map((f) => (
           <FeatureCard
             key={f.id}

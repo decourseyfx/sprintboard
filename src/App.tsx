@@ -31,6 +31,38 @@ const COL_WIDTH: Record<Zoom, number> = { annual: 84, quarter: 156, month: 264 }
 // Current year drives the whole grid. (Today's date is read once at startup.)
 const YEAR = new Date().getFullYear()
 
+// Cubic ease-in (slow start, accelerating) for the "jump to current sprint" scroll.
+const easeIn = (t: number) => t * t * t
+
+/**
+ * Scroll `el` to (toLeft, toTop) over `duration` ms with a cubic ease-in curve.
+ * We animate manually because scrollIntoView({behavior:'smooth'}) can't control
+ * duration or easing. Both axes are animated, so the same call slides right on the
+ * horizontal desktop layout and down on the vertical mobile layout. Respects the
+ * user's reduced-motion preference by jumping instantly.
+ */
+function animateScroll(el: HTMLElement, toLeft: number, toTop: number, duration: number) {
+  const startLeft = el.scrollLeft
+  const startTop = el.scrollTop
+  const dLeft = toLeft - startLeft
+  const dTop = toTop - startTop
+  if (dLeft === 0 && dTop === 0) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.scrollLeft = toLeft
+    el.scrollTop = toTop
+    return
+  }
+  const start = performance.now()
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / duration)
+    const k = easeIn(t)
+    el.scrollLeft = startLeft + dLeft * k
+    el.scrollTop = startTop + dTop * k
+    if (t < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
 export default function App() {
   const [features, setFeatures] = useState<Feature[]>([])
   const [zoom, setZoom] = useState<Zoom>('quarter')
@@ -38,6 +70,9 @@ export default function App() {
   const [isNarrow, setIsNarrow] = useState(
     () => window.matchMedia('(max-width: 720px)').matches,
   )
+
+  // The scrollable board viewport — target of the "jump to current sprint" scroll.
+  const boardRef = useRef<HTMLDivElement>(null)
 
   const sprints = useMemo(() => generateSprints(YEAR), [])
   const todayIndex = useMemo(() => sprintIndexForDate(sprints, new Date()), [sprints])
@@ -57,6 +92,20 @@ export default function App() {
     const prev = historyRef.current.pop()
     setCanUndo(historyRef.current.length > 0)
     if (prev) void replaceRoadmap(prev)
+  }, [])
+
+  // Scroll the board so the "today" sprint column is brought to the top-left of the
+  // viewport (right on desktop, down on mobile), with a 1000ms ease-in animation.
+  const jumpToToday = useCallback(() => {
+    const container = boardRef.current
+    const el = document.getElementById('sprint-today')
+    if (!container || !el) return
+    const cRect = container.getBoundingClientRect()
+    const eRect = el.getBoundingClientRect()
+    const pad = 16
+    const targetLeft = container.scrollLeft + (eRect.left - cRect.left) - pad
+    const targetTop = container.scrollTop + (eRect.top - cRect.top) - pad
+    animateScroll(container, targetLeft, targetTop, 1000)
   }, [])
 
   // Pointer sensor with a small activation distance so clicking the delete
@@ -231,11 +280,13 @@ export default function App() {
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <BacklogTray
           features={features.filter((f) => f.sprintId === null)}
+          onJumpToToday={jumpToToday}
+          canJumpToToday={todayIndex >= 0}
           onDelete={removeFeature}
           onRename={renameFeature}
           onRice={setRice}
         />
-        <div className="board">
+        <div className="board" ref={boardRef}>
           <TimelineGrid
             sprints={sprints}
             features={features}

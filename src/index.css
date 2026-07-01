@@ -185,6 +185,12 @@ body {
   font-size: 13px;
   padding-top: 6px;
 }
+/* "Jump to current sprint" nav button, sits in the backlog bar. */
+.backlog__jump {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  white-space: nowrap;
+}
 .backlog__tail {
   flex: 1;
   min-width: 60px;

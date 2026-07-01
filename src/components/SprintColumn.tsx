@@ -38,7 +38,7 @@ export function SprintColumn({
     (features.length >= 3 ? ' sprint--full' : '')
 
   return (
-    <div className={className}>
+    <div className={className} id={isToday ? 'sprint-today' : undefined}>
       <div className="sprint__head">
         <span className="sprint__dates">{sprintDateLabel(sprint)}</span>
         <span className="sprint__q">Q{sprint.quarter}</span>
