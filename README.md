@@ -72,6 +72,11 @@ set the Supabase env vars — see [Shared live board](#shared-live-board-supabas
   (ties alphabetical; un-scored = 0 = bottom).
 - **Manual reorder**: drag cards up/down within a sprint to any order; RICE sort is the reset.
 - **Today highlight**: the sprint containing today is shaded darker with a red accent + badge.
+- **Jump to current sprint**: a backlog-bar button smooth-scrolls the board to the today column —
+  a 1000 ms cubic ease-in, sliding right on desktop / down on mobile (honours
+  `prefers-reduced-motion`).
+- **Edit / View mode**: a toolbar toggle (any viewer — the board has no roles) flips between the
+  editable board and a read-only view mode. **View mode is the default on load**; editing is opt-in.
 - **Inline rename** (✎ button or double-click), **delete** (×), **Undo** (Ctrl/Cmd+Z, ~50 steps).
 - **Zoom**: Year / Quarter / Month change column density (and text clamping); same data.
 - **Responsive**: horizontal timeline on desktop, vertical stack on phones with touch-drag.
@@ -96,7 +101,12 @@ set the Supabase env vars — see [Shared live board](#shared-live-board-supabas
 | Delete | Click the **×** on the card |
 | Undo | **Ctrl/Cmd+Z** or the **↶ Undo** button |
 | Change zoom | **Year / Quarter / Month** in the toolbar |
+| Jump to the current sprint | Click **Jump to current sprint** in the backlog bar |
+| Enable editing | Click the toolbar **👁 View mode / ✎ Edit mode** toggle (starts in view mode) |
 | Share a snapshot | **Copy link** (URL-hash) or **Export** JSON |
+
+> Editing actions (add, rename, delete, drag, RICE edit/sort, Import, Undo) require **edit mode** —
+> the app opens in read-only **view mode** by default.
 
 ## Data model
 
@@ -236,22 +246,29 @@ so adjacent cards stay distinct.
 
 ## UI & components
 
-- **[`App.tsx`](src/App.tsx)** — owns `features`/`zoom`/`activeId`/`isNarrow`/undo state; wraps the
-  board in dnd-kit `DndContext` (single `PointerSensor`, 6px activation distance so clicks/taps
-  aren't drags); wires every mutation to the store. Sets a `zoom-{year|quarter|month}` class on the
-  root and a `--col-width` CSS variable per zoom.
-- **[`Toolbar.tsx`](src/components/Toolbar.tsx)** — add input (with Jira `onPaste`), Year/Quarter/
-  Month zoom segments, Undo, Copy link / Export / Import, and the **Local / ● Live shared** mode
-  badge.
+- **[`App.tsx`](src/App.tsx)** — owns `features`/`zoom`/`activeId`/`isNarrow`/`editable`/undo state;
+  wraps the board in dnd-kit `DndContext` (single `PointerSensor`, 6px activation distance so
+  clicks/taps aren't drags); wires every mutation to the store. Sets a `zoom-{year|quarter|month}`
+  class on the root and a `--col-width` CSS variable per zoom. Holds the `editable` flag (default
+  `false` = view mode) threaded to the whole tree, and `jumpToToday()` — a manual `animateScroll`
+  (cubic ease-in, 1000 ms, both axes) on the `.board` viewport to the `#sprint-today` column.
+- **[`Toolbar.tsx`](src/components/Toolbar.tsx)** — the **👁 View / ✎ Edit mode** toggle, add input
+  (with Jira `onPaste`, hidden in view mode), Year/Quarter/Month zoom segments, Undo, Copy link /
+  Export / Import, and the **Local / ● Live shared** mode badge. Import + Undo are disabled in view
+  mode.
 - **[`TimelineGrid.tsx`](src/components/TimelineGrid.tsx)** — the spanning Q1–Q4 band (horizontal
-  layout only) + the track of sprint columns. Switches horizontal ↔ vertical via the `layout` prop.
+  layout only) + the track of sprint columns. Switches horizontal ↔ vertical via the `layout` prop;
+  passes `editable` down.
 - **[`SprintColumn.tsx`](src/components/SprintColumn.tsx)** — header (date emphasised, small Q,
-  Today badge, **⇅ RICE** button), the cards, and the `SprintTail` droppable.
+  Today badge, **⇅ RICE** button — hidden in view mode), the cards, and the `SprintTail` droppable
+  (disabled in view mode). The today column carries `id="sprint-today"` (the jump-scroll target).
 - **[`FeatureCard.tsx`](src/components/FeatureCard.tsx)** — `CardBody` (presentational, also used in
   the `DragOverlay`) + the draggable/droppable wrapper. Renders the meta line `KEY • R.I.C.E.
   <input>`, the name (clamped to 2 lines in Year/Quarter, full in Month), the rename input, and the
-  ✎ / × buttons.
-- **[`BacklogTray.tsx`](src/components/BacklogTray.tsx)** — unscheduled features + `BacklogTail`.
+  ✎ / × buttons. In view mode (`editable={false}`) drag/drop are disabled and the edit callbacks are
+  withheld, so `CardBody` hides ✎/× and shows RICE as static text.
+- **[`BacklogTray.tsx`](src/components/BacklogTray.tsx)** — the **Jump to current sprint** button +
+  unscheduled features + `BacklogTail` (disabled in view mode).
 
 Layout/zoom/accessibility notes:
 - Zoom changes `--col-width` only (no re-layout). Year & Quarter clamp card names to 2 lines with an

@@ -81,6 +81,13 @@ The Supabase anon key is public by design; access is governed by row-level-secur
 - ✅ **Manual vertical reorder** within a sprint (drop-on-card = insert before; drop-on-tail =
   append).
 - ✅ **Today column** shaded darker + red accent + badge.
+- ✅ **Jump to current sprint** — backlog-bar button that smooth-scrolls the board to the today
+  column (cubic ease-in, 1000 ms; horizontal on desktop, vertical on mobile; honours
+  `prefers-reduced-motion`; disabled when the year has no current sprint).
+- ✅ **Edit / View mode toggle** — toolbar toggle (any viewer, no roles) between the editable board
+  and a read-only view mode that hides per-card ✎/×, renders RICE as static text, disables drag +
+  drop targets, hides the add input and per-sprint ⇅ RICE sort, and disables Import + Undo. **View
+  mode is the default on load**; editing is opt-in.
 - ✅ **Undo** (Ctrl/Cmd+Z or button; ~50-step history; snapshots before add/delete/move/reorder/
   sort/import).
 - ✅ **Sharing**: JSON export/import + URL-hash snapshot link.
@@ -113,11 +120,14 @@ The Supabase anon key is public by design; access is governed by row-level-secur
 
 ## 6. Git status
 
-Local `main` branch, **4 commits, not pushed to any remote** (no remote configured; `gh` not
-installed). Deployment is via Vercel CLI, so a remote isn't required — the commits are local
-history/backup.
+Local `main` branch, **not pushed to any remote** (no remote configured; `gh` not installed).
+Deployment is via Vercel CLI, so a remote isn't required — the commits are local history/backup.
 
 ```
+05f20ac  Default to read-only view mode on load
+79abdf5  Add edit / view mode toggle (read-only view mode)
+9eb3617  Add "Jump to current sprint" button to the backlog bar
+7787124  Add PROJECT_STATUS.md — plan, progress, and remaining tasks
 b671098  Normalize VITE_SUPABASE_URL (tolerate /rest/v1 or trailing slash)
 e412369  Rewrite README as a full implementation reference
 a3889df  Add shared live board via Supabase (with localStorage fallback)
