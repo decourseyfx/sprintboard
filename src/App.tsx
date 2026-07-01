@@ -67,7 +67,7 @@ export default function App() {
   const [features, setFeatures] = useState<Feature[]>([])
   const [zoom, setZoom] = useState<Zoom>('quarter')
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [editable, setEditable] = useState(true) // edit mode (default) vs read-only view mode
+  const [editable, setEditable] = useState(false) // read-only view mode is the default; toggle to edit
   const [isNarrow, setIsNarrow] = useState(
     () => window.matchMedia('(max-width: 720px)').matches,
   )
