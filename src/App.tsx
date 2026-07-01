@@ -67,6 +67,7 @@ export default function App() {
   const [features, setFeatures] = useState<Feature[]>([])
   const [zoom, setZoom] = useState<Zoom>('quarter')
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [editable, setEditable] = useState(true) // edit mode (default) vs read-only view mode
   const [isNarrow, setIsNarrow] = useState(
     () => window.matchMedia('(max-width: 720px)').matches,
   )
@@ -254,12 +255,12 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
-        undo()
+        if (editable) undo()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [undo])
+  }, [undo, editable])
 
   const activeFeature = features.find((f) => f.id === activeId) ?? null
   const layout = isNarrow ? 'vertical' : 'horizontal'
@@ -276,10 +277,13 @@ export default function App() {
         onUndo={undo}
         canUndo={canUndo}
         shared={isShared}
+        editable={editable}
+        onToggleMode={() => setEditable((e) => !e)}
       />
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <BacklogTray
           features={features.filter((f) => f.sprintId === null)}
+          editable={editable}
           onJumpToToday={jumpToToday}
           canJumpToToday={todayIndex >= 0}
           onDelete={removeFeature}
@@ -292,6 +296,7 @@ export default function App() {
             features={features}
             todayIndex={todayIndex}
             layout={layout}
+            editable={editable}
             onDelete={removeFeature}
             onRename={renameFeature}
             onRice={setRice}

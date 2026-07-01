@@ -7,8 +7,8 @@ import { FeatureCard } from './FeatureCard'
 // an empty column) appends to this sprint; dropping on a card inserts before it.
 // This is the only sprint-level drop target, so there's no nested-droppable
 // ambiguity with the cards.
-function SprintTail({ id }: { id: string }) {
-  const { setNodeRef, isOver } = useDroppable({ id })
+function SprintTail({ id, disabled }: { id: string; disabled?: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id, disabled })
   return <div ref={setNodeRef} className={'sprint__tail' + (isOver ? ' sprint__tail--over' : '')} />
 }
 
@@ -18,6 +18,7 @@ export function SprintColumn({
   sprint,
   features,
   isToday,
+  editable,
   onDelete,
   onRename,
   onRice,
@@ -26,6 +27,7 @@ export function SprintColumn({
   sprint: Sprint
   features: Feature[]
   isToday: boolean
+  editable: boolean
   onDelete: (id: string) => void
   onRename: (id: string, title: string) => void
   onRice: (id: string, rice: number) => void
@@ -43,27 +45,30 @@ export function SprintColumn({
         <span className="sprint__dates">{sprintDateLabel(sprint)}</span>
         <span className="sprint__q">Q{sprint.quarter}</span>
         {isToday && <span className="sprint__today-badge">Today</span>}
-        <button
-          className="sprint__sort"
-          title="Sort cards by RICE (highest first)"
-          aria-label={`Sort ${sprintDateLabel(sprint)} by RICE`}
-          onClick={() => onSortByRice(sprint.id)}
-          disabled={features.length < 2}
-        >
-          ⇅ RICE
-        </button>
+        {editable && (
+          <button
+            className="sprint__sort"
+            title="Sort cards by RICE (highest first)"
+            aria-label={`Sort ${sprintDateLabel(sprint)} by RICE`}
+            onClick={() => onSortByRice(sprint.id)}
+            disabled={features.length < 2}
+          >
+            ⇅ RICE
+          </button>
+        )}
       </div>
       <div className="sprint__body">
         {features.map((f) => (
           <FeatureCard
             key={f.id}
             feature={f}
+            editable={editable}
             onDelete={onDelete}
             onRename={onRename}
             onRice={onRice}
           />
         ))}
-        <SprintTail id={sprint.id} />
+        <SprintTail id={sprint.id} disabled={!editable} />
       </div>
     </div>
   )

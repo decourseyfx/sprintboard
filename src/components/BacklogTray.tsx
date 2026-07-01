@@ -4,8 +4,8 @@ import { FeatureCard } from './FeatureCard'
 
 // Drop target for the backlog. As with sprints, dropping on this tail appends to
 // the backlog; dropping on a card inserts before it.
-function BacklogTail() {
-  const { setNodeRef, isOver } = useDroppable({ id: 'backlog' })
+function BacklogTail({ disabled }: { disabled?: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: 'backlog', disabled })
   return <div ref={setNodeRef} className={'backlog__tail' + (isOver ? ' backlog__tail--over' : '')} />
 }
 
@@ -13,6 +13,7 @@ function BacklogTail() {
 // born here before being dragged onto a sprint, and can be dragged back here.
 export function BacklogTray({
   features,
+  editable,
   onJumpToToday,
   canJumpToToday,
   onDelete,
@@ -20,6 +21,7 @@ export function BacklogTray({
   onRice,
 }: {
   features: Feature[]
+  editable: boolean
   onJumpToToday: () => void
   canJumpToToday: boolean
   onDelete: (id: string) => void
@@ -46,12 +48,13 @@ export function BacklogTray({
           <FeatureCard
             key={f.id}
             feature={f}
+            editable={editable}
             onDelete={onDelete}
             onRename={onRename}
             onRice={onRice}
           />
         ))}
-        <BacklogTail />
+        <BacklogTail disabled={!editable} />
       </div>
     </div>
   )

@@ -17,6 +17,7 @@ export function TimelineGrid({
   features,
   todayIndex,
   layout,
+  editable,
   onDelete,
   onRename,
   onRice,
@@ -26,6 +27,7 @@ export function TimelineGrid({
   features: Feature[]
   todayIndex: number
   layout: 'horizontal' | 'vertical'
+  editable: boolean
   onDelete: (id: string) => void
   onRename: (id: string, title: string) => void
   onRice: (id: string, rice: number) => void
@@ -55,6 +57,7 @@ export function TimelineGrid({
             sprint={s}
             features={bySprint(s.id)}
             isToday={s.index === todayIndex}
+            editable={editable}
             onDelete={onDelete}
             onRename={onRename}
             onRice={onRice}

@@ -21,6 +21,8 @@ export function Toolbar({
   onUndo,
   canUndo,
   shared,
+  editable,
+  onToggleMode,
 }: {
   zoom: Zoom
   onZoom: (z: Zoom) => void
@@ -31,6 +33,8 @@ export function Toolbar({
   onUndo: () => void
   canUndo: boolean
   shared: boolean
+  editable: boolean
+  onToggleMode: () => void
 }) {
   const [title, setTitle] = useState('')
   const [copied, setCopied] = useState(false)
@@ -95,19 +99,34 @@ export function Toolbar({
         </span>
       </div>
 
-      <div className="toolbar__add">
-        <input
-          className="toolbar__input"
-          placeholder="New feature… or paste a Jira epic"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-          onPaste={onPaste}
-        />
-        <button className="btn btn--primary" onClick={submit}>
-          Add
-        </button>
-      </div>
+      <button
+        className={'btn btn--mode' + (editable ? '' : ' btn--mode-view')}
+        onClick={onToggleMode}
+        aria-pressed={!editable}
+        title={
+          editable
+            ? 'Currently editing — click to switch to read-only view mode'
+            : 'Read-only view mode — click to switch back to edit mode'
+        }
+      >
+        {editable ? '✎ Edit mode' : '👁 View mode'}
+      </button>
+
+      {editable && (
+        <div className="toolbar__add">
+          <input
+            className="toolbar__input"
+            placeholder="New feature… or paste a Jira epic"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submit()}
+            onPaste={onPaste}
+          />
+          <button className="btn btn--primary" onClick={submit}>
+            Add
+          </button>
+        </div>
+      )}
 
       <div className="seg" role="group" aria-label="Zoom level">
         {ZOOMS.map((z) => (
@@ -122,7 +141,7 @@ export function Toolbar({
       </div>
 
       <div className="toolbar__share">
-        <button className="btn" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+        <button className="btn" onClick={onUndo} disabled={!canUndo || !editable} title="Undo (Ctrl+Z)">
           ↶ Undo
         </button>
         <button className="btn" onClick={copyLink}>
@@ -131,7 +150,12 @@ export function Toolbar({
         <button className="btn" onClick={() => downloadJson(roadmap)}>
           Export
         </button>
-        <button className="btn" onClick={() => fileRef.current?.click()}>
+        <button
+          className="btn"
+          onClick={() => fileRef.current?.click()}
+          disabled={!editable}
+          title={editable ? 'Import a SprintBoard JSON export' : 'Switch to edit mode to import'}
+        >
           Import
         </button>
         <input

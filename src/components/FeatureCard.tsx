@@ -147,32 +147,48 @@ export function CardBody({
 
 export function FeatureCard({
   feature,
+  editable,
   onDelete,
   onRename,
   onRice,
 }: {
   feature: Feature
+  editable: boolean
   onDelete: (id: string) => void
   onRename: (id: string, title: string) => void
   onRice: (id: string, rice: number) => void
 }) {
   // The card is both draggable (you can pick it up) and droppable (you can drop
   // another card onto it to insert before it) — merge both refs onto one node.
-  const { attributes, listeners, setNodeRef: setDrag, isDragging } = useDraggable({ id: feature.id })
-  const { setNodeRef: setDrop, isOver } = useDroppable({ id: feature.id })
+  // In read-only view mode both are disabled, and we withhold the edit callbacks
+  // so CardBody hides the ✎ / × buttons and renders the RICE score as static text.
+  const { attributes, listeners, setNodeRef: setDrag, isDragging } = useDraggable({
+    id: feature.id,
+    disabled: !editable,
+  })
+  const { setNodeRef: setDrop, isOver } = useDroppable({ id: feature.id, disabled: !editable })
   const setRef = (node: HTMLElement | null) => {
     setDrag(node)
     setDrop(node)
   }
+  const dragProps = editable ? { ...listeners, ...attributes } : {}
   return (
     <div
       ref={setRef}
-      className={'card-wrap' + (isOver && !isDragging ? ' card-wrap--over' : '')}
+      className={
+        'card-wrap' +
+        (editable ? '' : ' card-wrap--static') +
+        (isOver && !isDragging ? ' card-wrap--over' : '')
+      }
       style={{ opacity: isDragging ? 0.35 : 1 }}
-      {...listeners}
-      {...attributes}
+      {...dragProps}
     >
-      <CardBody feature={feature} onDelete={onDelete} onRename={onRename} onRice={onRice} />
+      <CardBody
+        feature={feature}
+        onDelete={editable ? onDelete : undefined}
+        onRename={editable ? onRename : undefined}
+        onRice={editable ? onRice : undefined}
+      />
     </div>
   )
 }

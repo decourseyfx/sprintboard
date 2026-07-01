@@ -129,6 +129,22 @@ body {
   filter: brightness(1.05);
 }
 
+/* Edit / View mode toggle. In view mode it's filled (like an "on" state) to make
+   the read-only state obvious at a glance. */
+.btn--mode {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn--mode-view {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.btn--mode-view:hover {
+  background: var(--ink);
+  filter: brightness(1.15);
+}
+
 .seg {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -340,6 +356,12 @@ body {
   touch-action: none; /* let dnd-kit own the gesture on touch */
   cursor: grab;
   border-radius: 9px;
+}
+/* View mode: cards aren't draggable, so restore normal cursor and let touch
+   gestures scroll the page instead of being captured for a drag. */
+.card-wrap--static {
+  cursor: default;
+  touch-action: auto;
 }
 /* Insertion indicator: a bar above the card you'd drop before. */
 .card-wrap--over {
