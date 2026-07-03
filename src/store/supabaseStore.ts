@@ -97,6 +97,21 @@ export async function replaceRoadmap(roadmap: Roadmap): Promise<void> {
   await persist()
 }
 
+/**
+ * Verify the edit-mode password against the server. The plaintext is sent to a
+ * SECURITY DEFINER RPC (verify_edit_password) that compares it to the bcrypt
+ * hash in app_settings and returns only a boolean — the hash never reaches the
+ * client. See supabase/schema.sql. A network/RPC error fails closed (false).
+ */
+export async function verifyEditPassword(candidate: string): Promise<boolean> {
+  const { data, error } = await db().rpc('verify_edit_password', { candidate })
+  if (error) {
+    console.error('SprintBoard: password check failed —', error.message)
+    return false
+  }
+  return data === true
+}
+
 let channelOpen = false
 function ensureRealtime(): void {
   if (channelOpen) return

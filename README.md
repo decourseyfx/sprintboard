@@ -27,6 +27,7 @@ and can be prioritised with RICE.
 - [Build (single-file output)](#build-single-file-output)
 - [Deploy to Vercel](#deploy-to-vercel)
 - [Shared live board (Supabase)](#shared-live-board-supabase)
+- [Edit-mode password](#edit-mode-password)
 - [Project layout](#project-layout)
 - [Known limitations & gotchas](#known-limitations--gotchas)
 
@@ -77,6 +78,8 @@ set the Supabase env vars — see [Shared live board](#shared-live-board-supabas
   `prefers-reduced-motion`).
 - **Edit / View mode**: a toolbar toggle (any viewer — the board has no roles) flips between the
   editable board and a read-only view mode. **View mode is the default on load**; editing is opt-in.
+- **Password-gated editing**: switching *into* edit mode prompts for a password (leaving edit mode is
+  instant). A friction gate to stop accidental edits — see [Edit-mode password](#edit-mode-password).
 - **Inline rename** (✎ button or double-click), **delete** (×), **Undo** (Ctrl/Cmd+Z, ~50 steps).
 - **Zoom**: Year / Quarter / Month change column density (and text clamping); same data.
 - **Responsive**: horizontal timeline on desktop, vertical stack on phones with touch-drag.
@@ -159,6 +162,7 @@ deleteFeature(id): Promise<void>
 moveFeature(id, sprintId): Promise<void>         // exists for completeness; App reorders via replaceRoadmap
 replaceRoadmap(r: Roadmap): Promise<void>        // whole-board write (reorder, RICE sort, import, snapshot, undo)
 subscribe(onChange: (r: Roadmap) => void): () => void   // returns an unsubscribe fn
+verifyEditPassword(candidate: string): Promise<boolean> // gate for entering edit mode (see below)
 ```
 
 ### The two backends
@@ -334,6 +338,29 @@ key is designed to be public; access is governed by the RLS policies in the sche
 editing later, add Supabase Auth and tighten the policies — only `store.ts`/`supabaseStore.ts`
 change, not the rest of the app.
 
+## Edit-mode password
+
+Switching from read-only **View mode** into **Edit mode** prompts for a password
+([`PasswordModal.tsx`](src/components/PasswordModal.tsx)). A correct password unlocks editing;
+a wrong one keeps the board read-only. Leaving edit mode is instant (no prompt).
+
+> **This is a friction gate, not hard security.** A static SPA with a public anon key cannot truly
+> enforce write-locking — a determined user can flip client state in devtools or write with the anon
+> key directly. The modal stops *casual/accidental* edits by stakeholders. Real edit-locking needs
+> Supabase Auth + tightened RLS (see [Known limitations](#known-limitations--gotchas)).
+
+Verification goes through the store seam like everything else —
+`verifyEditPassword(candidate)` dispatches per backend:
+
+- **Shared (Supabase) mode:** the password is stored **only as a bcrypt hash** in an `app_settings`
+  table that the anon role cannot read. A `SECURITY DEFINER` Postgres function
+  (`verify_edit_password`) does the comparison server-side and returns just a boolean — the hash
+  never reaches the client. **Set or change the password** by editing the `crypt('CHANGE-ME', …)`
+  string in [`supabase/schema.sql`](supabase/schema.sql) (section 5) and running that one statement
+  in the SQL Editor — no redeploy needed.
+- **Local mode:** there's no server, so it compares against the build-time `VITE_EDIT_PASSWORD`
+  env var (defaults to `edit` if unset) — enough to exercise the modal offline.
+
 ## Project layout
 
 ```
@@ -363,6 +390,7 @@ sprintboard/
       supabaseStore.ts     shared Supabase backend + realtime
     components/
       Toolbar.tsx          add / paste / zoom / undo / share / mode badge
+      PasswordModal.tsx    password prompt shown when entering edit mode
       TimelineGrid.tsx     quarter band + sprint track, horizontal/vertical
       SprintColumn.tsx     sprint header (+ ⇅ RICE) + cards + tail droppable
       FeatureCard.tsx      card body, RICE input, rename, drag+drop, Jira link

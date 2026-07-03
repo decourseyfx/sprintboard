@@ -1,6 +1,6 @@
 # SprintBoard — Project Status & Plan
 
-_Last updated: 2026-07-01_
+_Last updated: 2026-07-02_
 
 A single source of truth for **what we set out to build, what's done, and what's left**. For deep
 implementation detail (data model, module responsibilities, drag/drop internals), see
@@ -88,6 +88,11 @@ The Supabase anon key is public by design; access is governed by row-level-secur
   and a read-only view mode that hides per-card ✎/×, renders RICE as static text, disables drag +
   drop targets, hides the add input and per-sprint ⇅ RICE sort, and disables Import + Undo. **View
   mode is the default on load**; editing is opt-in.
+- ✅ **Password-gated editing** — entering edit mode prompts for a password (leaving is instant).
+  Verified through the store seam (`verifyEditPassword`): shared mode checks a bcrypt hash
+  server-side via a `SECURITY DEFINER` RPC (hash never leaves Postgres; anon can't read the
+  `app_settings` table); local mode compares a `VITE_EDIT_PASSWORD` env var. A **friction gate**,
+  not enforcement — a static SPA can't hard-lock writes without Auth + RLS (see §7).
 - ✅ **Undo** (Ctrl/Cmd+Z or button; ~50-step history; snapshots before add/delete/move/reorder/
   sort/import).
 - ✅ **Sharing**: JSON export/import + URL-hash snapshot link.
@@ -143,6 +148,13 @@ bff95b6  Initial commit: SprintBoard roadmap planner
 Nothing is required — the app is complete and live. These are opportunities, roughly prioritised:
 
 ### Small / near-term
+- [ ] **⚠ Activate the edit-password gate on the live board.** The password code shipped, but the
+      shared board needs the new schema run once: open [`supabase/schema.sql`](supabase/schema.sql)
+      **section 5**, change `crypt('CHANGE-ME', …)` to your real password, and run it in the Supabase
+      SQL Editor. Until then, `verify_edit_password` doesn't exist, the RPC errors, and the gate
+      **fails closed — nobody can enter edit mode on the live board.** (No redeploy needed; it's a DB
+      function, not a build-time value.) Local mode already works via `VITE_EDIT_PASSWORD` (default
+      `edit`).
 - [ ] **Redeploy** to ship the URL-normalization safety net (`b671098`). Optional — the env var is
       already correct, so nothing is broken without it.
 - [ ] **Visible "⚠ couldn't save" banner.** Save failures currently only log to the console (which

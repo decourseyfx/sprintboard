@@ -59,6 +59,17 @@ export async function replaceRoadmap(roadmap: Roadmap): Promise<void> {
   write(roadmap)
 }
 
+/**
+ * Verify the edit-mode password. In local (offline) mode there's no server, so
+ * we compare against the build-time VITE_EDIT_PASSWORD env var. If it's unset,
+ * the gate falls back to "edit" so the modal is still testable in local dev.
+ * (The real gate is the server-verified one in supabaseStore.ts.)
+ */
+export async function verifyEditPassword(candidate: string): Promise<boolean> {
+  const expected = import.meta.env.VITE_EDIT_PASSWORD ?? 'edit'
+  return candidate === expected
+}
+
 /** Subscribe to roadmap changes; only fires for writes in this tab. */
 export function subscribe(onChange: Listener): () => void {
   listeners.add(onChange)

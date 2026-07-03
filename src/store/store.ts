@@ -24,3 +24,4 @@ export const deleteFeature = impl.deleteFeature
 export const moveFeature = impl.moveFeature
 export const replaceRoadmap = impl.replaceRoadmap
 export const subscribe = impl.subscribe
+export const verifyEditPassword = impl.verifyEditPassword
