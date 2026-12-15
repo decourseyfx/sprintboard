@@ -25,7 +25,6 @@ import { Toolbar, type Zoom } from './components/Toolbar'
 import { TimelineGrid } from './components/TimelineGrid'
 import { BacklogTray } from './components/BacklogTray'
 import { CardBody } from './components/FeatureCard'
-import { PasswordModal } from './components/PasswordModal'
 
 const COL_WIDTH: Record<Zoom, number> = { annual: 84, quarter: 156, month: 264 }
 
@@ -69,7 +68,6 @@ export default function App() {
   const [zoom, setZoom] = useState<Zoom>('quarter')
   const [activeId, setActiveId] = useState<string | null>(null)
   const [editable, setEditable] = useState(false) // read-only view mode is the default; toggle to edit
-  const [askPassword, setAskPassword] = useState(false) // password modal shown when entering edit mode
   const [isNarrow, setIsNarrow] = useState(
     () => window.matchMedia('(max-width: 720px)').matches,
   )
@@ -280,7 +278,7 @@ export default function App() {
         canUndo={canUndo}
         shared={isShared}
         editable={editable}
-        onToggleMode={() => (editable ? setEditable(false) : setAskPassword(true))}
+        onToggleMode={() => setEditable(!editable)}
       />
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <BacklogTray
@@ -309,15 +307,6 @@ export default function App() {
           {activeFeature ? <CardBody feature={activeFeature} dragging /> : null}
         </DragOverlay>
       </DndContext>
-      {askPassword && (
-        <PasswordModal
-          onSuccess={() => {
-            setEditable(true)
-            setAskPassword(false)
-          }}
-          onCancel={() => setAskPassword(false)}
-        />
-      )}
     </div>
   )
 }
